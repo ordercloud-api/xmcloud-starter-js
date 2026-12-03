@@ -6,8 +6,6 @@ import CartLineRow from '@/components/commerce/CartLineRow';
 import { useOrderCloud } from '@/contexts/OrderCloudContext';
 import { formatMoney } from '@/lib/commerce/cart/format';
 import type { CommerceCart } from '@/lib/commerce/cart/types';
-import { startHostedCheckout } from '@/lib/commerce/checkout/hosted';
-import { CHECKOUT_ORDER_ID_STORAGE_KEY } from '@/lib/commerce/checkout/status';
 import { buildProductDetailHref } from '@/lib/commerce/products/href';
 import { CATALOG_LIST_HREF } from '@/lib/commerce/products/list-source';
 
@@ -63,24 +61,7 @@ export default function ShoppingCart() {
     setStartingCheckout(true);
     setCheckoutError(null);
 
-    try {
-      const session = await ensureSession().catch(() => null);
-      if (!session?.accessToken) {
-        throw new Error('Unable to start checkout without a shopper session.');
-      }
-
-      const result = await startHostedCheckout(session.accessToken);
-      if (result.orderId) {
-        sessionStorage.setItem(CHECKOUT_ORDER_ID_STORAGE_KEY, result.orderId);
-      }
-      window.location.assign(result.redirectUrl);
-    } catch (checkoutStartError) {
-      setCheckoutError(
-        checkoutStartError instanceof Error ? checkoutStartError.message : 'Checkout failed',
-      );
-    } finally {
-      setStartingCheckout(false);
-    }
+    console.log('CHECKOUT CLICKED')
   };
 
   const changeQuantity = async (lineItemId: string, quantity: number) => {
