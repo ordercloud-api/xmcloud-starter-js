@@ -2,10 +2,7 @@
 
 import type React from "react";
 import type { ComponentProps } from "@/lib/component-props";
-import {
-  getProductStatusMessage,
-  useStarterProduct,
-} from "@/hooks/useStarterProduct";
+import { useStarterProduct } from "@/hooks/useStarterProduct";
 
 const formatPrice = (price?: number, currency?: string): string => {
   if (price === undefined) return "Price unavailable";
@@ -31,7 +28,7 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
     ) : null;
   }
 
-  if (productData.isLoading) {
+  if (productData.isLoading || (isAuthoring && productData.status === "idle" && !productData.productId)) {
     return (
       <div
         className={`space-y-4 py-2 animate-pulse ${params.styles ?? ""}`}
@@ -48,18 +45,7 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
     );
   }
 
-  if (!productData.isSuccess || !productData.product) {
-    if (!isAuthoring) return null;
-    const message =
-      getProductStatusMessage(productData, "Unable to load product information.") ??
-      "Unable to load product information.";
-
-    return (
-      <div className="rounded border border-dashed p-3 text-sm text-slate-600">
-        <span className="font-medium">ProductInfo:</span> {message}
-      </div>
-    );
-  }
+  if (!productData.isSuccess || !productData.product) return null;
 
   const product = productData.product;
   const eyebrow = [product.brand, product.category].filter(Boolean).join(" · ");

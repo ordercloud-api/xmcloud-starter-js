@@ -19,15 +19,3 @@ type StarterProductState = UseProductState<CommerceProduct, CommerceProductXp>;
 export const useStarterProduct = (): StarterProductState | null =>
   useProduct<CommerceProduct, CommerceProductXp>({ optional: true });
 
-/** Authoring message for a product that is not loaded, or undefined while loading/loaded. */
-export const getProductStatusMessage = (
-  product: StarterProductState,
-  fallback: string,
-): string | undefined => {
-  if (product.status === "idle" && !product.productId)
-    return "Configure Product Source and its corresponding product ID on ProductContainer.";
-  if (product.status === "not-found")
-    return `Product ${product.productId ?? ""} was not found.`;
-  if (product.status === "error") return product.error?.message ?? fallback;
-  return undefined;
-};

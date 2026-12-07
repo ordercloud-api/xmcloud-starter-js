@@ -10,10 +10,7 @@ import {
 } from "@sitecore-content-sdk/nextjs/commerce";
 import { useOrderCloud } from "@/contexts/OrderCloudContext";
 import { hasCommerceStatus } from "@/lib/commerce/errors";
-import {
-  getProductStatusMessage,
-  useStarterProduct,
-} from "@/hooks/useStarterProduct";
+import { useStarterProduct } from "@/hooks/useStarterProduct";
 import { getCartDestinationFromRoute } from "@/lib/commerce/cart/destination";
 import { getSpecIssueMessage } from "@/lib/commerce/products/specs";
 
@@ -114,7 +111,7 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
     ) : null;
   }
 
-  if (productData.isLoading) {
+  if (productData.isLoading || (isAuthoring && productData.status === "idle" && !productData.productId)) {
     return (
       <div
         className={`space-y-4 ${params.styles ?? ""}`}
@@ -128,18 +125,7 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
     );
   }
 
-  if (!productData.isSuccess || !productData.product) {
-    if (!isAuthoring) return null;
-    const message =
-      getProductStatusMessage(productData, "Unable to load add to cart.") ??
-      "Unable to load add to cart.";
-
-    return (
-      <div className="rounded border border-dashed p-3 text-sm text-slate-600">
-        <span className="font-medium">AddToCart:</span> {message}
-      </div>
-    );
-  }
+  if (!productData.isSuccess || !productData.product) return null;
 
   return (
     <form

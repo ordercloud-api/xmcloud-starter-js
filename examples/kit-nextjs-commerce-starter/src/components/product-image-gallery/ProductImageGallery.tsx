@@ -3,10 +3,7 @@
 import { useState } from "react";
 import type React from "react";
 import type { ComponentProps } from "@/lib/component-props";
-import {
-  getProductStatusMessage,
-  useStarterProduct,
-} from "@/hooks/useStarterProduct";
+import { useStarterProduct } from "@/hooks/useStarterProduct";
 import type { CommerceProductImage } from "@/lib/commerce/products/types";
 
 const Gallery = ({
@@ -74,7 +71,7 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
     ) : null;
   }
 
-  if (productData.isLoading) {
+  if (productData.isLoading || (isAuthoring && productData.status === "idle" && !productData.productId)) {
     return (
       <div
         className={`aspect-square animate-pulse rounded-2xl bg-slate-100 ${params.styles ?? ""}`}
@@ -87,18 +84,7 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
     );
   }
 
-  if (!productData.isSuccess || !productData.product) {
-    if (!isAuthoring) return null;
-    const message =
-      getProductStatusMessage(productData, "Unable to load product images.") ??
-      "Unable to load product images.";
-
-    return (
-      <div className="rounded border border-dashed p-3 text-sm text-slate-600">
-        <span className="font-medium">ProductImageGallery:</span> {message}
-      </div>
-    );
-  }
+  if (!productData.isSuccess || !productData.product) return null;
 
   if (productData.product.images.length === 0) {
     return isAuthoring ? (

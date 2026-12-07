@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  normalizeProductSource,
   parseProductReference,
   resolveProductId,
   serializeProductReference,
@@ -24,19 +23,10 @@ describe("product references", () => {
     expect(parseProductReference("SKU-123")).toEqual({ id: "SKU-123" });
   });
 
-  it("normalizes the two supported product sources", () => {
-    expect(normalizeProductSource("OrderCloud Picker")).toBe(
-      "ordercloud-picker",
-    );
-    expect(normalizeProductSource("Last URL Segment")).toBe("last-url-segment");
-    expect(normalizeProductSource("")).toBeUndefined();
-    expect(normalizeProductSource("Something Else")).toBeUndefined();
-  });
-
-  it("uses the decoded final route segment in URL mode", () => {
+  it("uses the decoded final route segment in wildcard mode", () => {
     expect(
       resolveProductId({
-        source: "last-url-segment",
+        useRouteWildcard: true,
         routePath: ["catalog", "SKU%2F123"],
         selectedProduct: { id: "PICKED-123" },
         isAuthoring: false,
@@ -45,32 +35,32 @@ describe("product references", () => {
   });
 
   it.each(["*", ",-w-,"])(
-    "uses the preview product ID for the Sitecore wildcard segment %s while authoring",
+    "uses the Product ID for the Sitecore wildcard segment %s while authoring",
     (wildcardSegment) => {
-      const previewProduct = { id: "PREVIEW-123" };
+      const selectedProduct = { id: "PREVIEW-123" };
       expect(
         resolveProductId({
-          source: "last-url-segment",
+          useRouteWildcard: true,
           routePath: ["catalog", wildcardSegment],
-          previewProduct,
+          selectedProduct,
           isAuthoring: true,
         }),
       ).toBe("PREVIEW-123");
       expect(
         resolveProductId({
-          source: "last-url-segment",
+          useRouteWildcard: true,
           routePath: ["catalog", wildcardSegment],
-          previewProduct,
+          selectedProduct,
           isAuthoring: false,
         }),
       ).toBeUndefined();
     },
   );
 
-  it("uses Product ID in picker mode", () => {
+  it("uses Product ID when wildcard mode is disabled", () => {
     expect(
       resolveProductId({
-        source: "ordercloud-picker",
+        useRouteWildcard: false,
         routePath: ["catalog", "ignored"],
         selectedProduct: { id: "PICKED-123" },
         isAuthoring: false,
@@ -78,10 +68,10 @@ describe("product references", () => {
     ).toBe("PICKED-123");
   });
 
-  it("does not fall back to the URL when picker mode has no Product ID", () => {
+  it("does not fall back to the URL when wildcard mode is disabled and Product ID is missing", () => {
     expect(
       resolveProductId({
-        source: "ordercloud-picker",
+        useRouteWildcard: false,
         routePath: ["catalog", "URL-123"],
         isAuthoring: false,
       }),

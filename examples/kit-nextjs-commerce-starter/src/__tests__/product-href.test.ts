@@ -73,7 +73,7 @@ describe("buildProductDetailHref", () => {
     const routePath = href!.split("/").filter(Boolean);
     expect(
       resolveProductId({
-        source: "last-url-segment",
+        useRouteWildcard: true,
         routePath,
         isAuthoring: false,
       }),

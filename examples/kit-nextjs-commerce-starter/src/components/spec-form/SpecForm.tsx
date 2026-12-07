@@ -7,10 +7,7 @@ import {
   useProductSelection,
 } from "@sitecore-content-sdk/nextjs/commerce";
 import type { ComponentProps } from "@/lib/component-props";
-import {
-  getProductStatusMessage,
-  useStarterProduct,
-} from "@/hooks/useStarterProduct";
+import { useStarterProduct } from "@/hooks/useStarterProduct";
 import {
   getSpecIssueMessages,
   toCommerceProductSpec,
@@ -56,7 +53,7 @@ const SpecForm: React.FC<
     ) : null;
   }
 
-  if (productData.isLoading) {
+  if (productData.isLoading || (isAuthoring && productData.status === "idle" && !productData.productId)) {
     return (
       <div
         className={`space-y-4 ${params.styles ?? ""}`}
@@ -70,18 +67,7 @@ const SpecForm: React.FC<
     );
   }
 
-  if (!productData.isSuccess || !productData.product) {
-    if (!isAuthoring) return null;
-    const message =
-      getProductStatusMessage(productData, "Unable to load product options.") ??
-      "Unable to load product options.";
-
-    return (
-      <div className="rounded border border-dashed p-3 text-sm text-slate-600">
-        <span className="font-medium">SpecForm:</span> {message}
-      </div>
-    );
-  }
+  if (!productData.isSuccess || !productData.product) return null;
 
   const optionsStatus = productOptions.status;
   const hasVisibleContent =
