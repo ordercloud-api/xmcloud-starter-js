@@ -1,4 +1,5 @@
 import 'server-only';
+// Seller/middleware boundary only. Shopper cart and order reads must use the SDK shopper service.
 import { Auth, Configuration, type ApiRole } from 'ordercloud-javascript-sdk';
 import { commerceAuthConfig } from './config';
 

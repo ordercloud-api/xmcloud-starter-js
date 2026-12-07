@@ -78,6 +78,7 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
         id={params.RenderingIdentifier}
         aria-live="polite"
         data-component="ProductImageGallery"
+        suppressHydrationWarning
       >
         <span className="sr-only">Loading product images…</span>
       </div>

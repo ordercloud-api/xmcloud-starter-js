@@ -4,7 +4,6 @@ import React, { useMemo } from 'react';
 import { SitecoreProvider, type Page } from '@sitecore-content-sdk/nextjs';
 import { CommerceProvider } from '@sitecore-content-sdk/nextjs/commerce';
 import scConfig from 'sitecore.config';
-import { OrderCloudProvider } from './OrderCloudContext';
 
 const EMPTY_COMPONENT_MAP = new Map();
 
@@ -41,7 +40,7 @@ export function StandaloneCommerceProviders({
   return (
     <SitecoreProvider api={scConfig.api} componentMap={EMPTY_COMPONENT_MAP} page={page}>
       <CommerceProvider timeout={10_000}>
-        <OrderCloudProvider>{children}</OrderCloudProvider>
+        {children}
       </CommerceProvider>
     </SitecoreProvider>
   );

@@ -7,9 +7,8 @@ import type { ComponentProps } from "@/lib/component-props";
 import {
   useProductOptions,
   useProductSelection,
+  useAddToCart,
 } from "@sitecore-content-sdk/nextjs/commerce";
-import { useOrderCloud } from "@/contexts/OrderCloudContext";
-import { hasCommerceStatus } from "@/lib/commerce/errors";
 import { useStarterProduct } from "@/hooks/useStarterProduct";
 import { getCartDestinationFromRoute } from "@/lib/commerce/cart/destination";
 import { getSpecIssueMessage } from "@/lib/commerce/products/specs";
@@ -20,8 +19,9 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
   const productData = useStarterProduct();
   const productOptions = useProductOptions({ optional: true });
   const selection = useProductSelection({ optional: true });
-  const { cart, resetSession } = useOrderCloud();
-  const isAuthoring = page.mode.isEditing || page.mode.isDesignLibrary;
+  const addToCart = useAddToCart();
+  const isAuthoring =
+    page.mode.isEditing || page.mode.isPreview || page.mode.isDesignLibrary;
   const cartHref = getCartDestinationFromRoute(
     page.layout?.sitecore?.route,
   ).href;
@@ -65,8 +65,7 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
     setQuantityError(
       hasValidQuantity ? null : "Enter a quantity of at least 1.",
     );
-    const draft = isComplete ? selection.getLineItemDraft() : null;
-    if (!draft) {
+    if (!isComplete) {
       const productIssue = selection.issues.find((issue) => !issue.specId);
       setSubmissionStatus("error");
       setSubmissionMessage(
@@ -78,18 +77,18 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
     }
     if (!hasValidQuantity) return;
 
-    const addItem = () =>
-      cart.addItem({ ...draft, Quantity: normalizedQuantity });
-
     setSubmissionStatus("adding");
     setSubmissionMessage(null);
     try {
-      try {
-        await addItem();
-      } catch (error) {
-        if (!hasCommerceStatus(error, 409)) throw error;
-        await resetSession();
-        await addItem();
+      const result = await addToCart.addToCart(normalizedQuantity);
+      if (!result.ok) {
+        setSubmissionStatus("error");
+        setSubmissionMessage(
+          result.reason === "incomplete"
+            ? "Select the required product options."
+            : "Enter a valid quantity.",
+        );
+        return;
       }
       setSubmissionStatus("added");
       setSubmissionMessage("Added to cart");
@@ -118,6 +117,7 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
         id={params.RenderingIdentifier}
         aria-live="polite"
         data-component="AddToCart"
+        suppressHydrationWarning
       >
         <div className="h-12 w-36 animate-pulse rounded bg-slate-100" />
         <span className="sr-only">Loading add to cart…</span>
@@ -159,7 +159,9 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
         <button
           type="submit"
           disabled={
-            !selection.isComplete || submissionStatus === "adding"
+            !selection.isComplete ||
+            submissionStatus === "adding" ||
+            !addToCart.canAdd
           }
           className="min-h-12 flex-1 rounded-md bg-slate-950 px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
         >

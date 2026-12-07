@@ -10,6 +10,7 @@ import * as SpecForm from 'src/components/spec-form/SpecForm';
 import * as ShoppingCart from 'src/components/shopping-cart/ShoppingCart';
 import * as ProductInfo from 'src/components/product-info/ProductInfo';
 import * as ProductImageGallery from 'src/components/product-image-gallery/ProductImageGallery';
+import * as CartButton from 'src/components/cart-button/CartButton';
 import * as AddToCart from 'src/components/add-to-cart/AddToCart';
 
 export const componentMap = new Map<string, NextjsContentSdkComponent>([
@@ -20,6 +21,7 @@ export const componentMap = new Map<string, NextjsContentSdkComponent>([
   ['ShoppingCart', { ...ShoppingCart }],
   ['ProductInfo', { ...ProductInfo }],
   ['ProductImageGallery', { ...ProductImageGallery }],
+  ['CartButton', { ...CartButton }],
   ['AddToCart', { ...AddToCart }],
 ]);
 

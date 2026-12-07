@@ -1,63 +1,40 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useCart, useCommerce } from '@sitecore-content-sdk/nextjs/commerce';
 import Link from 'next/link';
 import CartLineRow from '@/components/commerce/CartLineRow';
-import { useOrderCloud } from '@/contexts/OrderCloudContext';
 import { formatMoney } from '@/lib/commerce/cart/format';
-import type { CommerceCart } from '@/lib/commerce/cart/types';
+import { toCommerceCart } from '@/lib/commerce/cart/select';
 import { buildProductDetailHref } from '@/lib/commerce/products/href';
 import { CATALOG_LIST_HREF } from '@/lib/commerce/products/list-source';
 
 export default function ShoppingCart() {
-  const { ensureSession, cart, status, error: sessionError } = useOrderCloud();
-  const [loaded, setLoaded] = useState<{
-    source: typeof cart;
-    seed: number;
-    cart: CommerceCart | null;
-    error: string | null;
-  } | null>(null);
+  const { isEditing } = useCommerce();
+  const {
+    cart: payload,
+    itemCount,
+    status,
+    isLoading,
+    isRefetching,
+    error: cartError,
+    updateLineItem,
+    removeLineItem,
+  } = useCart({ select: toCommerceCart });
   const [actionError, setActionError] = useState<string | null>(null);
-  const [refreshSeed, setRefreshSeed] = useState(0);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [startingCheckout, setStartingCheckout] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (status !== 'authenticated') return;
-
-    let active = true;
-    void cart
-      .get()
-      .then((nextCart) => {
-        if (active) setLoaded({ source: cart, seed: refreshSeed, cart: nextCart, error: null });
-      })
-      .catch((loadError: unknown) => {
-        if (!active) return;
-        setLoaded({
-          source: cart,
-          seed: refreshSeed,
-          cart: null,
-          error: loadError instanceof Error ? loadError.message : 'Unable to load cart',
-        });
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [cart, refreshSeed, status]);
-
-  const isAuthenticated = status === 'authenticated';
-  const loading =
-    status === 'loading' ||
-    (isAuthenticated && (loaded?.source !== cart || loaded.seed !== refreshSeed));
-  const payload = isAuthenticated ? loaded?.cart ?? null : null;
+  const loading = isLoading || status === 'idle';
   const error =
-    status === 'error'
-      ? sessionError?.message ?? 'Unable to start commerce session'
-      : actionError ?? (isAuthenticated ? loaded?.error ?? null : null);
+    actionError ??
+    (status === 'error'
+      ? cartError?.message ?? 'Unable to load cart'
+      : null);
 
   const checkout = async () => {
+    if (isEditing) return;
     setStartingCheckout(true);
     setCheckoutError(null);
 
@@ -65,12 +42,11 @@ export default function ShoppingCart() {
   };
 
   const changeQuantity = async (lineItemId: string, quantity: number) => {
-    if (quantity < 1) return;
+    if (isEditing || quantity < 1) return;
     setUpdatingId(lineItemId);
     setActionError(null);
     try {
-      await cart.updateItem({ lineItemId, quantity });
-      setRefreshSeed((value) => value + 1);
+      await updateLineItem(lineItemId, quantity);
     } catch (updateError) {
       setActionError(updateError instanceof Error ? updateError.message : 'Unable to update quantity');
     } finally {
@@ -79,11 +55,11 @@ export default function ShoppingCart() {
   };
 
   const removeItem = async (lineItemId: string) => {
+    if (isEditing) return;
     setUpdatingId(lineItemId);
     setActionError(null);
     try {
-      await cart.removeItem(lineItemId);
-      setRefreshSeed((value) => value + 1);
+      await removeLineItem(lineItemId);
     } catch (removeError) {
       setActionError(removeError instanceof Error ? removeError.message : 'Unable to remove item');
     } finally {
@@ -91,8 +67,7 @@ export default function ShoppingCart() {
     }
   };
 
-  const itemCount = payload?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
-  const isBusy = loading || startingCheckout;
+  const isBusy = loading || isRefetching || startingCheckout;
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-8">
@@ -127,7 +102,7 @@ export default function ShoppingCart() {
                 item={item}
                 currency={payload.currency}
                 href={buildProductDetailHref(CATALOG_LIST_HREF, item.productId)}
-                busy={updatingId === item.id}
+                busy={isEditing || updatingId === item.id}
                 onChangeQuantity={(lineItemId, quantity) => {
                   void changeQuantity(lineItemId, quantity);
                 }}
@@ -158,7 +133,7 @@ export default function ShoppingCart() {
             <button
               type="button"
               onClick={() => void checkout()}
-              disabled={isBusy}
+              disabled={isEditing || isBusy}
               className="border-primary bg-primary text-primary-foreground hover:opacity-90 mt-4 w-full rounded-md border px-4 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
             >
               {startingCheckout ? 'Starting checkout…' : 'Checkout'}

@@ -23,6 +23,7 @@ export const Default: React.FC<TitleProps> = ({ fields, params, page }) => {
       id={params.RenderingIdentifier}
       data-component="Title"
       data-class-change
+      suppressHydrationWarning
     >
       <div className="component-content">
         <h1 className="field-title text-4xl font-semibold tracking-tight">

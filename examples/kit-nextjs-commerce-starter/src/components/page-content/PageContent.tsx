@@ -19,6 +19,7 @@ export const Default: React.FC<PageContentProps> = ({ fields, params, page }) =>
       id={params.RenderingIdentifier}
       data-component="PageContent"
       data-class-change
+      suppressHydrationWarning
     >
       <div className="component-content">
         <div className="field-content text-base leading-relaxed">

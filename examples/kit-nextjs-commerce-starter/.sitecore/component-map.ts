@@ -49,7 +49,7 @@ export const componentMap = new Map<string, NextjsContentSdkComponent>([
   ['FeaturedProducts', { ...FeaturedProducts }],
   ['Container', { ...Container }],
   ['ColumnSplitter', { ...ColumnSplitter }],
-  ['CartButton', { ...CartButton }],
+  ['CartButton', { ...CartButton, componentType: 'client' }],
   ['AddToCart', { ...AddToCart, componentType: 'client' }],
 ]);
 

@@ -15,6 +15,7 @@ export const Default = ({
     <section
       className={`row component column-splitter ${styles ?? ""}`}
       id={id}
+      suppressHydrationWarning
     >
       {enabledColumns.map((columnNum) => {
         const num = Number(columnNum) as ColumnNumber;

@@ -15,6 +15,7 @@ export const Default = ({
     <section
       className={`component row-splitter ${params.styles ?? ""}`}
       id={params.RenderingIdentifier}
+      suppressHydrationWarning
     >
       {enabledRows.map((rowNum) => {
         const num = Number(rowNum) as RowNumber;

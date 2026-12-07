@@ -35,6 +35,7 @@ export const Default: React.FC<ComponentProps> = ({ params, page }) => {
         id={params.RenderingIdentifier}
         aria-live="polite"
         data-component="ProductInfo"
+        suppressHydrationWarning
       >
         <div className="h-4 w-24 rounded bg-slate-100" />
         <div className="h-10 w-3/4 rounded bg-slate-100" />

@@ -60,6 +60,7 @@ const SpecForm: React.FC<
         id={params.RenderingIdentifier}
         aria-live="polite"
         data-component="SpecForm"
+        suppressHydrationWarning
       >
         <div className="h-10 w-full animate-pulse rounded bg-slate-100" />
         <span className="sr-only">Loading product options…</span>

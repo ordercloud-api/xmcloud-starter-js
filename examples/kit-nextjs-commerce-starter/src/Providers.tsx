@@ -9,7 +9,6 @@ import {
 import scConfig from "sitecore.config";
 import components from ".sitecore/component-map.client";
 import { CommerceProvider } from "@sitecore-content-sdk/nextjs/commerce";
-import { OrderCloudProvider } from "./contexts/OrderCloudContext";
 import { RoutePathProvider } from "./contexts/RoutePathContext";
 
 export default function Providers({
@@ -33,11 +32,9 @@ export default function Providers({
       <RoutePathProvider routePath={routePath}>
         {/* Route-handler tokens via app/api/commerce/token; in-memory in editing/preview */}
         <CommerceProvider timeout={10_000}>
-          <OrderCloudProvider>
-            <ComponentPropsContext value={componentProps}>
-              {children}
-            </ComponentPropsContext>
-          </OrderCloudProvider>
+          <ComponentPropsContext value={componentProps}>
+            {children}
+          </ComponentPropsContext>
         </CommerceProvider>
       </RoutePathProvider>
     </SitecoreProvider>

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Order } from "ordercloud-javascript-sdk";
 import type Stripe from "stripe";
+import type { Order } from "@sitecore-content-sdk/commerce";
 
 vi.mock("../lib/commerce/auth/client", () => ({
   orderCloudRequest: vi.fn(),

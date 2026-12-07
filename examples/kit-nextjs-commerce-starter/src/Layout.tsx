@@ -41,7 +41,7 @@ const Layout = ({ page }: LayoutProps): JSX.Element => {
       <Scripts />
       <SitecoreStyles layoutData={layout} />
       {/* root placeholder for the app, which we add components to using route data */}
-      <div className={mainClassPageEditing}>
+      <div className={mainClassPageEditing} suppressHydrationWarning>
         {mode.isDesignLibrary ? (
           route && (
             <DesignLibraryApp

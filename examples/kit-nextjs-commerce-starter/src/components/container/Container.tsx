@@ -12,6 +12,7 @@ export const Default: React.FC<ContainerProps> = ({ params, rendering, page }) =
       className={`mx-auto w-full max-w-7xl px-4 py-6 ${styles ?? ''}`}
       id={id}
       data-component="Container"
+      suppressHydrationWarning
     >
       <AppPlaceholder name={phKey} rendering={rendering} page={page} componentMap={componentMap} />
     </section>

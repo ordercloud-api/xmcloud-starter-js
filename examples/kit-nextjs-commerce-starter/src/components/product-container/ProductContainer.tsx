@@ -40,6 +40,7 @@ export function Default({
       id={params.RenderingIdentifier}
       data-component="ProductContainer"
       data-class-change
+      suppressHydrationWarning
     >
       <ProductContainerProvider
         useRouteWildcard={useRouteWildcard}

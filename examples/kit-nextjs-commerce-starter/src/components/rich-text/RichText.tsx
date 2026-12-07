@@ -12,6 +12,7 @@ export const Default: React.FC<RichTextProps> = ({ fields, params }) => {
       id={id}
       data-component="RichText"
       data-class-change
+      suppressHydrationWarning
     >
       {text ? (
         <ContentSdkRichText field={text} />

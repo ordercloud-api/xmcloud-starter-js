@@ -1,3 +1,6 @@
+'use client';
+
+import { useCart } from "@sitecore-content-sdk/nextjs/commerce";
 import type React from "react";
 import Link from "next/link";
 import {
@@ -25,6 +28,7 @@ const CartBagIcon = () => (
 );
 
 export const Default: React.FC<CartButtonProps> = ({ params, page }) => {
+  const { itemCount } = useCart({ enabled: true });
   const { href } = resolveCartButtonDestination(
     params,
     page.layout?.sitecore?.route,
@@ -45,6 +49,14 @@ export const Default: React.FC<CartButtonProps> = ({ params, page }) => {
       >
         <CartBagIcon />
         {showCartLink ? <span>{CART_LABEL}</span> : null}
+        {itemCount > 0 ? (
+          <span
+            className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-slate-950 px-1 text-xs text-white"
+            aria-label={`${itemCount} ${itemCount === 1 ? "item" : "items"} in cart`}
+          >
+            {itemCount}
+          </span>
+        ) : null}
       </Link>
     </div>
   );

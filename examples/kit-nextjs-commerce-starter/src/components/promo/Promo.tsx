@@ -18,6 +18,7 @@ export const Default: React.FC<PromoProps> = ({ fields, params, page }) => {
         id={params.RenderingIdentifier}
         data-component="Promo"
         data-class-change
+        suppressHydrationWarning
       >
         <span className="text-muted-foreground">Promo</span>
       </div>
@@ -30,6 +31,7 @@ export const Default: React.FC<PromoProps> = ({ fields, params, page }) => {
       id={params.RenderingIdentifier}
       data-component="Promo"
       data-class-change
+      suppressHydrationWarning
     >
       {fields.PromoIcon && (
         <ContentSdkImage field={fields.PromoIcon} className="h-auto w-full object-cover" />

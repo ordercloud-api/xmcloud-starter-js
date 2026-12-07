@@ -1,23 +1,50 @@
 import "server-only";
-import { orderCloudRequest } from "../auth/client";
-import { CartService } from "./service";
+import scConfig from "sitecore.config";
+import {
+  createShopperService,
+  createShopperTokenVerifier,
+  readBearerToken,
+} from "@sitecore-content-sdk/nextjs/commerce/server";
 import type { CommerceCart } from "./types";
+import { toCommerceCart } from "./select";
 
-// Server routes act on behalf of the shopper with the SDK session access token the browser sent.
-const createShopperCartService = (shopperToken: string): CartService =>
-  new CartService((path, init = {}) =>
-    orderCloudRequest(
-      path,
-      { method: init.method, headers: init.headers, body: init.body },
-      shopperToken,
-    ),
-  );
+const createRequestBoundService = (shopperToken: string) =>
+  createShopperService({
+    contextId: scConfig.api.edge.contextId,
+    edgeUrl: scConfig.api.edge.edgeUrl,
+    accessToken: shopperToken,
+  });
 
-export const getCart = async (shopperToken: string): Promise<CommerceCart> =>
-  createShopperCartService(shopperToken).get();
+export const getCart = async (shopperToken: string): Promise<CommerceCart> => {
+  const service = createRequestBoundService(shopperToken);
+  const order = await service.cart.get();
+  const lineItems = order.ID
+    ? await service.cart.listLineItems({ all: true })
+    : { Items: [] };
+  return toCommerceCart({ order, lineItems: lineItems.Items });
+};
 
 export const markCartCheckoutPending = async (
   shopperToken: string,
   input: { clientId: string; stripeSessionId: string },
-): Promise<void> =>
-  createShopperCartService(shopperToken).markCheckoutPending(input);
+): Promise<void> => {
+  await createRequestBoundService(shopperToken).cart.patch({
+    xp: {
+      CheckoutStatus: "Pending",
+      ocClientId: input.clientId,
+      stripeSessionId: input.stripeSessionId,
+    },
+  });
+};
+
+export { readBearerToken };
+
+export const verifyShopperToken = (token: string) =>
+  createShopperTokenVerifier({
+    contextId: scConfig.api.edge.contextId,
+    edgeUrl: scConfig.api.edge.edgeUrl,
+    allowedClientIds: (process.env.ORDERCLOUD_SHOPPER_ALLOWED_CLIENT_IDS || "")
+      .split(",")
+      .map((clientId) => clientId.trim())
+      .filter(Boolean),
+  }).verify(token);
