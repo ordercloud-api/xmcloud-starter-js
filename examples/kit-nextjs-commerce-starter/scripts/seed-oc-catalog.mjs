@@ -1,17 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  Auth,
-  Catalogs,
-  Categories,
-  Configuration,
-  PriceSchedules,
-  ProductFacets,
-  Products,
-  Specs,
-  Tokens,
-} from "ordercloud-javascript-sdk";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(scriptDir, "..");
@@ -69,8 +58,36 @@ const productFacetDefinitions = [
   },
 ];
 const dryRun = process.env.DRY_RUN === "1";
+let accessToken;
 
-Configuration.Set({ baseApiUrl: apiBaseUrl });
+const ocRequest = async (method, path, body) => {
+  const url = new URL(`${apiBaseUrl}/v1${path}`);
+  const headers = new Headers({ Authorization: `Bearer ${accessToken}`, Accept: "application/json" });
+  if (body !== undefined) headers.set("Content-Type", "application/json");
+
+  const response = await fetch(url, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  let payload = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = text;
+    }
+  }
+  if (!response.ok) {
+    throw new Error(
+      typeof payload === "string"
+        ? payload
+        : payload?.error_description || payload?.Message || `OrderCloud request failed (${response.status})`,
+    );
+  }
+  return payload;
+};
 
 const safeError = (error) => ({
   status: error?.status,
@@ -1041,7 +1058,7 @@ const listAllVariants = async (productId) => {
   while (true) {
     const response = await request(
       `list generated variants for ${productId}, page ${page}`,
-      () => Products.ListVariants(productId, { page, pageSize: 100 }),
+      () => ocRequest("GET", `/products/${encodeURIComponent(productId)}/variants?page=${page}&pageSize=100`),
     );
     const items = response?.Items ?? [];
     variants.push(...items);
@@ -1072,18 +1089,35 @@ const seed = async () => {
 
   if (!dryRun) {
     console.log("Authenticating with OrderCloud client credentials...");
-    const token = await request("client credentials authentication", () =>
-      Auth.ClientCredentials(clientSecret, clientId),
-    );
-    if (!token?.access_token)
+    const tokenResponse = await request("client credentials authentication", async () => {
+      const body = new URLSearchParams({
+        grant_type: "client_credentials",
+        client_id: clientId,
+        client_secret: clientSecret,
+      });
+      const response = await fetch(`${apiBaseUrl}/oauth/token`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Accept: "application/json",
+        },
+        body,
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(payload?.error_description || payload?.error || `Authentication failed (${response.status})`);
+      }
+      return payload;
+    });
+    if (!tokenResponse?.access_token)
       throw new Error("OrderCloud authentication returned no access token.");
-    Tokens.SetAccessToken(token.access_token);
+    accessToken = tokenResponse.access_token;
   }
 
   await request(
     `save catalog ${catalogId}`,
     () =>
-      Catalogs.Save(catalogId, {
+      ocRequest("PUT", `/catalogs/${encodeURIComponent(catalogId)}`, {
         ID: catalogId,
         Name: catalogName,
         Active: true,
@@ -1093,7 +1127,7 @@ const seed = async () => {
   for (const facet of productFacetDefinitions) {
     await request(
       `save product facet ${facet.id}`,
-      () => ProductFacets.Save(facet.id, facet.body),
+      () => ocRequest("PUT", `/productfacets/${encodeURIComponent(facet.id)}`, facet.body),
       { ID: facet.id, ...facet.body },
     );
   }
@@ -1101,7 +1135,7 @@ const seed = async () => {
     await request(
       `save category ${category.id}`,
       () =>
-        Categories.Save(catalogId, category.id, {
+        ocRequest("PUT", `/catalogs/${encodeURIComponent(catalogId)}/categories/${encodeURIComponent(category.id)}`, {
           ID: category.id,
           Name: category.name,
           Active: true,
@@ -1113,7 +1147,7 @@ const seed = async () => {
   const expectedProductIds = new Set(products.map((item) => item.id));
   const assignments = await request(
     `list product assignments for ${catalogId}`,
-    () => Catalogs.ListProductAssignments(catalogId, { pageSize: 100 }),
+    () => ocRequest("GET", `/catalogs/productassignments?catalogID=${encodeURIComponent(catalogId)}&pageSize=100`),
   );
   for (const assignment of assignments?.Items ?? []) {
     if (
@@ -1122,7 +1156,7 @@ const seed = async () => {
     ) {
       await request(
         `remove stale product ${assignment.ProductID} from ${catalogId}`,
-        () => Catalogs.DeleteProductAssignment(catalogId, assignment.ProductID),
+        () => ocRequest("DELETE", `/catalogs/${encodeURIComponent(catalogId)}/productassignments/${encodeURIComponent(assignment.ProductID)}`),
         assignment,
       );
     }
@@ -1132,14 +1166,14 @@ const seed = async () => {
     console.log(`Upserting product: ${item.id}`);
     await request(
       `save product ${item.id}`,
-      () => Products.Save(item.id, item.body),
+      () => ocRequest("PUT", `/products/${encodeURIComponent(item.id)}`, item.body),
       item.body,
     );
     const priceScheduleId = `${item.id}-ps`;
     await request(
       `save price schedule ${priceScheduleId}`,
       () =>
-        PriceSchedules.Save(priceScheduleId, {
+        ocRequest("PUT", `/priceschedules/${encodeURIComponent(priceScheduleId)}`, {
           ID: priceScheduleId,
           Name: `${item.body.Name} Price`,
           ApplyTax: false,
@@ -1153,7 +1187,7 @@ const seed = async () => {
     await request(
       `patch product price ${item.id}`,
       () =>
-        Products.Patch(item.id, { DefaultPriceScheduleID: priceScheduleId }),
+        ocRequest("PATCH", `/products/${encodeURIComponent(item.id)}`, { DefaultPriceScheduleID: priceScheduleId }),
       { DefaultPriceScheduleID: priceScheduleId },
     );
     const categoryId =
@@ -1165,7 +1199,7 @@ const seed = async () => {
     await request(
       `assign product ${item.id} to ${categoryId}`,
       () =>
-        Categories.SaveProductAssignment(catalogId, {
+        ocRequest("POST", `/catalogs/${encodeURIComponent(catalogId)}/categories/productassignments`, {
           CategoryID: categoryId,
           ProductID: item.id,
         }),
@@ -1178,25 +1212,25 @@ const seed = async () => {
     const specBody = { ID: spec.id, ...spec.body };
     await request(
       `save spec ${spec.id}`,
-      () => Specs.Save(spec.id, specBody),
+      () => ocRequest("PUT", `/specs/${encodeURIComponent(spec.id)}`, specBody),
       specBody,
     );
     for (const item of spec.options ?? [])
       await request(
         `save option ${spec.id}/${item.ID}`,
-        () => Specs.SaveOption(spec.id, item.ID, item),
+        () => ocRequest("PUT", `/specs/${encodeURIComponent(spec.id)}/options/${encodeURIComponent(item.ID)}`, item),
         item,
       );
     if (spec.defaultOptionId)
       await request(
         `set default ${spec.id}`,
-        () => Specs.Patch(spec.id, { DefaultOptionID: spec.defaultOptionId }),
+        () => ocRequest("PATCH", `/specs/${encodeURIComponent(spec.id)}`, { DefaultOptionID: spec.defaultOptionId }),
         { DefaultOptionID: spec.defaultOptionId },
       );
     await request(
       `assign spec ${spec.id} to ${spec.productId}`,
       () =>
-        Specs.SaveProductAssignment({
+        ocRequest("POST", "/specs/productassignments", {
           SpecID: spec.id,
           ProductID: spec.productId,
         }),
@@ -1215,10 +1249,10 @@ const seed = async () => {
     await request(
       `generate variants for ${productId}`,
       () =>
-        Products.GenerateVariants(
-          productId,
+        ocRequest(
+          "POST",
+          `/products/${encodeURIComponent(productId)}/variants/generate?overwriteExisting=true`,
           { Active: true },
-          { overwriteExisting: true },
         ),
       { productId, overwriteExisting: true, Active: true },
     );
@@ -1246,7 +1280,11 @@ const seed = async () => {
       await request(
         `disable variant ${productId}/${matches[0].ID}`,
         () =>
-          Products.PatchVariant(productId, matches[0].ID, { Active: false }),
+          ocRequest(
+            "PATCH",
+            `/products/${encodeURIComponent(productId)}/variants/${encodeURIComponent(matches[0].ID)}`,
+            { Active: false },
+          ),
         { productId, variantId: matches[0].ID, combination, Active: false },
       );
     }

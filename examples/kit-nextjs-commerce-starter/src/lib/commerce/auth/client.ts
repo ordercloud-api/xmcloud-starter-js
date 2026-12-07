@@ -1,6 +1,5 @@
 import 'server-only';
 // Seller/middleware boundary only. Shopper cart and order reads must use the SDK shopper service.
-import { Auth, Configuration, type ApiRole } from 'ordercloud-javascript-sdk';
 import { commerceAuthConfig } from './config';
 
 type RequestOptions = {
@@ -41,10 +40,6 @@ const asMessage = (body: unknown, fallback: string): string => {
   return fallback;
 };
 
-const configureServerSdk = (): void => {
-  Configuration.Set({ baseApiUrl: commerceAuthConfig.baseApiUrl });
-};
-
 export const requestMiddlewareOrderCloudToken = async (): Promise<{
   accessToken: string;
   expiresIn: number;
@@ -55,26 +50,46 @@ export const requestMiddlewareOrderCloudToken = async (): Promise<{
     );
   }
 
-  configureServerSdk();
-  const scope = commerceAuthConfig.middlewareScope.split(/\s+/).filter(Boolean) as ApiRole[];
-  let response;
+  const scope = commerceAuthConfig.middlewareScope.split(/\s+/).filter(Boolean);
+  const body = new URLSearchParams({
+    grant_type: 'client_credentials',
+    client_id: commerceAuthConfig.middlewareClientId,
+    client_secret: commerceAuthConfig.middlewareClientSecret,
+  });
+  if (scope.length) body.set('scope', scope.join(' '));
+
+  let response: Response;
   try {
-    response = await Auth.ClientCredentials(
-      commerceAuthConfig.middlewareClientSecret,
-      commerceAuthConfig.middlewareClientId,
-      scope.length ? scope : undefined
-    );
+    response = await fetch(`${commerceAuthConfig.baseApiUrl}/oauth/token`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Accept: 'application/json',
+      },
+      body,
+      cache: 'no-store',
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`OrderCloud middleware client_credentials failed (${scope.join(" ")}): ${message}`);
   }
-  if (!response.access_token || !response.expires_in) {
+
+  const payload = (await parseBody(response)) as {
+    access_token?: string;
+    expires_in?: number;
+  } | null;
+  if (!response.ok) {
+    throw new Error(
+      `OrderCloud middleware client_credentials failed (${scope.join(" ")}): ${asMessage(payload, `HTTP ${response.status}`)}`
+    );
+  }
+  if (!payload?.access_token || !payload.expires_in) {
     throw new Error('OrderCloud token response did not include an access token');
   }
 
   return {
-    accessToken: response.access_token,
-    expiresIn: response.expires_in,
+    accessToken: payload.access_token,
+    expiresIn: payload.expires_in,
   };
 };
 
