@@ -10,6 +10,7 @@ import {
 import {
   useInfiniteProducts,
   useProducts,
+  useShopper,
 } from "@sitecore-content-sdk/nextjs/commerce";
 import { buildProductDetailHref } from "@/lib/commerce/products/href";
 import { toCommerceProduct } from "@/lib/commerce/products/mapper";
@@ -664,6 +665,9 @@ export default function OrderCloudProductList({
   const showFacetColumn =
     showFacets && (facets.length > 0 || showFacetSkeleton);
   const facetNames = new Map(facets.map((facet) => [facet.xpPath, facet.name]));
+
+  const {user} = useShopper();
+  console.log('user:', user)
 
   return (
     <section

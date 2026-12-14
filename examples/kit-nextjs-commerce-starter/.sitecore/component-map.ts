@@ -19,6 +19,7 @@ import * as ProductContainer from 'src/components/product-container/ProductConta
 import * as PartialDesignDynamicPlaceholder from 'src/components/partial-design-dynamic-placeholder/PartialDesignDynamicPlaceholder';
 import * as PageContent from 'src/components/page-content/PageContent';
 import * as Navigation from 'src/components/navigation/Navigation';
+import * as LoginForm from 'src/components/login-form/LoginForm';
 import * as LinkList from 'src/components/link-list/LinkList';
 import * as Image from 'src/components/image/Image';
 import * as FeaturedProducts from 'src/components/featured-products/FeaturedProducts';
@@ -26,6 +27,7 @@ import * as Container from 'src/components/container/Container';
 import * as ColumnSplitter from 'src/components/column-splitter/ColumnSplitter';
 import * as CartButton from 'src/components/cart-button/CartButton';
 import * as AddToCart from 'src/components/add-to-cart/AddToCart';
+import * as AccountRecoveryForm from 'src/components/account-recovery-form/AccountRecoveryForm';
 
 export const componentMap = new Map<string, NextjsContentSdkComponent>([
   ['BYOCWrapper', BYOCServerWrapper],
@@ -44,6 +46,7 @@ export const componentMap = new Map<string, NextjsContentSdkComponent>([
   ['PartialDesignDynamicPlaceholder', { ...PartialDesignDynamicPlaceholder }],
   ['PageContent', { ...PageContent }],
   ['Navigation', { ...Navigation }],
+  ['LoginForm', { ...LoginForm, componentType: 'client' }],
   ['LinkList', { ...LinkList }],
   ['Image', { ...Image }],
   ['FeaturedProducts', { ...FeaturedProducts }],
@@ -51,6 +54,7 @@ export const componentMap = new Map<string, NextjsContentSdkComponent>([
   ['ColumnSplitter', { ...ColumnSplitter }],
   ['CartButton', { ...CartButton, componentType: 'client' }],
   ['AddToCart', { ...AddToCart, componentType: 'client' }],
+  ['AccountRecoveryForm', { ...AccountRecoveryForm, componentType: 'client' }],
 ]);
 
 export default componentMap;
